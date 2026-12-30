@@ -9,14 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check trigger marker
+      - name: Check if already deployed
         id: guard
         run: |
-          if [ -f .v72-pending ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
+          if grep -q 'v72 FLOW+' index.html; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No .v72-pending marker; nothing to do."
+            echo "index.html already v72; nothing to do."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Fetch and validate v72
         if: steps.guard.outputs.run == 'true'
@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git rm -f .v72-pending .github/workflows/deploy-v72.yml
+          git rm -f .github/workflows/deploy-v72.yml
           git add index.html
           git commit -m "Deploy CHROMAVORE v72 [skip ci]"
           git push
