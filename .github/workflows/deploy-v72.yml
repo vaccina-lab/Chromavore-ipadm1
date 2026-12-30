@@ -1,0 +1,43 @@
+name: Deploy CHROMAVORE v72
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check trigger marker
+        id: guard
+        run: |
+          if [ -f .v72-pending ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No .v72-pending marker; nothing to do."
+          fi
+      - name: Fetch and validate v72
+        if: steps.guard.outputs.run == 'true'
+        env:
+          URL: 'https://cdn1.qwenlm.ai/artifacts/d18205e071522604bae7a9c69a48254a/4add4a94-a26a-5ee0-b424-771d4c3103c8/7187ded9-301c-43c7-818b-f807d45709e2?key=48afadc80ee56b550b043b8faaebb62c.5fe73c58ac0df2bebfc817fca268f0b24196d484be4af60b89027d96d597f77b'
+        run: |
+          set -euo pipefail
+          curl -fsSL "$URL" -o /tmp/v72.html
+          head -c 15 /tmp/v72.html | grep -qi '<!doctype html>'
+          grep -q 'v72 FLOW+' /tmp/v72.html
+          SIZE=$(wc -c < /tmp/v72.html)
+          echo "Downloaded $SIZE bytes"
+          test "$SIZE" -gt 200000
+          cp /tmp/v72.html index.html
+      - name: Commit and clean up
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git rm -f .v72-pending .github/workflows/deploy-v72.yml
+          git add index.html
+          git commit -m "Deploy CHROMAVORE v72 [skip ci]"
+          git push
